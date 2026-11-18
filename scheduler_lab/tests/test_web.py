@@ -11,7 +11,8 @@ from scheduler.web import Handler
 
 
 @pytest.fixture
-def server():
+def server(tmp_path, monkeypatch):
+    monkeypatch.setenv("SCHEDULER_DB", str(tmp_path / "test.sqlite3"))
     httpd = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
     thread = Thread(target=httpd.serve_forever, daemon=True)
     thread.start()
@@ -59,6 +60,18 @@ def test_api_generates_schedule_without_group_conflict(server):
     assert status == 200
     assert len(result["schedule"]) == 2
     assert {item["period"] for item in result["schedule"]} == {1, 2}
+    status, content = request(server, "GET", "/api/data")
+    saved = json.loads(content)
+    assert status == 200
+    assert saved["lessons"] == payload["lessons"]
+    assert saved["slots"] == payload["slots"]
+    assert saved["schedule"] == result["schedule"]
+
+
+def test_database_starts_empty(server):
+    status, content = request(server, "GET", "/api/data")
+    assert status == 200
+    assert json.loads(content) == {"lessons": [], "slots": [], "schedule": []}
 
 
 def test_api_reports_unschedulable_input(server):

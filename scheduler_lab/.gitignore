@@ -11,3 +11,4 @@ junit.xml
 lint.txt
 test-output.txt
 metrics.json
+*.sqlite3

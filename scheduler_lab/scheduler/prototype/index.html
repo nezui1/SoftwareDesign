@@ -2,75 +2,120 @@
 <html lang="ru">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Прототип генератора расписания</title>
+<title>Учебное расписание</title>
 <style>
-  body{font:16px system-ui,sans-serif;background:#f4f7fb;color:#17243a;margin:0}
-  main{max-width:900px;margin:36px auto;padding:0 20px}
-  h1{font-size:30px;margin-bottom:8px} p{line-height:1.5}
-  .card{background:white;padding:22px;border-radius:14px;box-shadow:0 3px 18px #17243a12;margin:20px 0}
-  label{display:block;font-weight:600;margin:14px 0 5px}
-  textarea{width:100%;box-sizing:border-box;min-height:130px;border:1px solid #bac8d9;border-radius:7px;padding:10px;font:14px ui-monospace,monospace}
-  button{background:#2457ce;color:white;border:0;border-radius:7px;padding:12px 18px;font-weight:700;cursor:pointer;margin-top:16px}
-  button:hover{background:#193f9c} table{border-collapse:collapse;width:100%}td,th{border-bottom:1px solid #dce5f0;text-align:left;padding:10px}
-  .error{color:#a52323;font-weight:600} small{color:#5b6880}
+  :root{font-family:Arial,sans-serif;color:#18253b;background:#eef2f7}
+  *{box-sizing:border-box}body{margin:0}main{max-width:1500px;margin:auto;padding:24px}
+  header{display:flex;align-items:center;justify-content:space-between;gap:20px;margin-bottom:18px}
+  h1{font-size:28px;margin:0 0 5px}h2{font-size:19px;margin:0 0 14px}
+  .muted{color:#607086;font-size:14px;margin:0}.actions{display:flex;gap:10px;flex-wrap:wrap}
+  button{border:0;background:#2454a6;color:white;border-radius:7px;padding:11px 15px;font-weight:700;cursor:pointer}
+  button:hover{background:#173d80}button.secondary{background:white;color:#2454a6;border:1px solid #aabbd3}
+  button[hidden]{display:none}.panel{background:white;border:1px solid #d3dce8;border-radius:10px;padding:18px;margin:15px 0;box-shadow:0 2px 10px #17243a0b}
+  .board-scroll{overflow-x:auto}.board{border-collapse:separate;border-spacing:3px;table-layout:fixed;width:100%;min-width:1050px}
+  .board th,.board td{border:1px solid #a8b4c5;background:#fff;text-align:center;vertical-align:top;padding:7px 4px}
+  .board thead th{background:#e9eff8;font-weight:700}.board .corner{width:116px}.board .day{background:#f2f5fa;width:116px;font-size:14px;vertical-align:middle}
+  .board .time{font-size:12px;color:#52637a;font-weight:400}.board tbody td{height:104px}
+  .lesson{background:#e4eeff;border-left:4px solid #356dca;text-align:left;padding:7px;margin:2px;border-radius:4px;font-size:12px;line-height:1.28}
+  .lesson strong,.lesson span{display:block}.lesson strong{font-size:13px;margin-bottom:4px}.lesson span{color:#344662}
+  .empty{color:#9daabe;font-size:12px}.edit-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+  label{display:block;font-weight:700;margin-bottom:6px}textarea{width:100%;height:135px;resize:vertical;padding:11px;border:1px solid #b9c8da;border-radius:6px;font:14px Consolas,monospace}
+  .hint{font-size:13px;color:#607086;margin:6px 0}.message{min-height:20px;font-size:14px;color:#41634a}.message.error{color:#b22b32}
+  @media(max-width:750px){main{padding:12px}header{display:block}.actions{margin-top:14px}.edit-grid{grid-template-columns:1fr}}
 </style>
 <main>
-  <h1>Генератор учебного расписания</h1>
-  <p>Прототип проверяет, можно ли распределить занятия без совпадений по группе, преподавателю и аудитории.</p>
-  <section class="card">
-    <label for="lessons">Занятия: группа; преподаватель; предмет</label>
-    <textarea id="lessons">А-101; Иванов; Математика
+  <header>
+    <div><h1>Генератор учебного расписания</h1><p class="muted" id="week-title">Расписание на неделю</p></div>
+    <div class="actions"><button id="generate">Составить расписание</button><button class="secondary" id="export" hidden>Скачать CSV</button></div>
+  </header>
+  <section class="panel">
+    <h2>Расписание занятий</h2>
+    <div class="board-scroll"><table class="board" aria-label="Расписание на неделю"><thead id="board-head"></thead><tbody id="result"></tbody></table></div>
+  </section>
+  <section class="panel">
+    <h2>Исходные данные</h2>
+    <div class="edit-grid">
+      <div><label for="lessons">Занятия</label><textarea id="lessons">А-101; Иванов; Математика
 А-101; Петров; Физика
-Б-202; Сидоров; Информатика</textarea>
-    <label for="slots">Слоты: день; номер пары; аудитория</label>
-    <textarea id="slots">Пн; 1; 101
+Б-202; Сидоров; Информатика</textarea><p class="hint">Одна строка: группа; преподаватель; предмет</p></div>
+      <div><label for="slots">Доступные слоты</label><textarea id="slots">Пн; 1; 101
 Пн; 1; 102
 Пн; 2; 101
-Вт; 1; 103</textarea>
-    <button id="generate">Составить расписание</button>
+Вт; 1; 103</textarea><p class="hint">Одна строка: день; номер пары; аудитория</p></div>
+    </div>
+    <p id="message" class="message">Данные сохраняются в локальной базе SQLite после построения расписания.</p>
   </section>
-  <section class="card"><h2>Результат</h2><div id="result"><small>Нажмите кнопку, чтобы получить расписание.</small></div><button id="export" hidden>Скачать CSV</button></section>
 </main>
 <script>
-  const parse = (id, keys) => document.getElementById(id).value.trim().split(/\n+/).filter(Boolean).map(line => {
-    const values = line.split(';').map(value => value.trim());
-    if (values.length !== keys.length || values.some(value => !value)) throw new Error('Проверьте формат строки: ' + line);
-    return Object.fromEntries(keys.map((key, index) => [key, key === 'period' ? Number(values[index]) : values[index]]));
-  });
+  const days = ['Пн','Вт','Ср','Чт','Пт','Сб','Вс'];
+  const times = ['08:30–09:50','10:00–11:20','11:30–12:50','13:30–14:50','15:00–16:20','16:30–17:50','18:00–19:20','19:30–20:50'];
+  const today = new Date();
+  const monday = new Date(today.getFullYear(), today.getMonth(), today.getDate() - (today.getDay() + 6) % 7);
+  const dateFor = index => { const date = new Date(monday); date.setDate(date.getDate() + index); return date.toLocaleDateString('ru-RU'); };
+  document.getElementById('week-title').textContent = `Неделя ${dateFor(0)} — ${dateFor(6)}`;
+  const head = document.getElementById('board-head');
+  const numbers = head.insertRow();
+  const corner = document.createElement('th'); corner.textContent = 'Пары'; corner.className = 'corner'; numbers.append(corner);
+  times.forEach((_, index) => { const cell = document.createElement('th'); cell.textContent = `${index + 1}-я`; numbers.append(cell); });
+  const timeRow = head.insertRow();
+  const timeLabel = document.createElement('th'); timeLabel.textContent = 'Время'; timeRow.append(timeLabel);
+  times.forEach(value => { const cell = document.createElement('th'); cell.className = 'time'; cell.textContent = value; timeRow.append(cell); });
   let currentSchedule = [];
   const exportButton = document.getElementById('export');
+  const message = document.getElementById('message');
+  function draw(schedule) {
+    const body = document.getElementById('result'); body.replaceChildren();
+    days.forEach((day, index) => {
+      const row = body.insertRow();
+      const label = document.createElement('th'); label.className = 'day'; label.innerHTML = `${day}<br>${dateFor(index)}`; row.append(label);
+      times.forEach((_, period) => {
+        const cell = row.insertCell();
+        const items = schedule.filter(item => item.day === day && Number(item.period) === period + 1);
+        items.forEach(item => {
+          const card = document.createElement('div'); card.className = 'lesson';
+          const title = document.createElement('strong'); title.textContent = item.subject;
+          const details = document.createElement('span'); details.textContent = `${item.group} · ${item.teacher} · ауд. ${item.room}`;
+          card.append(title, details); cell.append(card);
+        });
+        if (!items.length) { const empty = document.createElement('span'); empty.className = 'empty'; empty.textContent = '—'; cell.append(empty); }
+      });
+    });
+    currentSchedule = schedule;
+    exportButton.hidden = !schedule.length;
+  }
+  function parse(id, keys) {
+    return document.getElementById(id).value.trim().split(/\n+/).filter(Boolean).map(line => {
+      const values = line.split(';').map(value => value.trim());
+      if (values.length !== keys.length || values.some(value => !value)) throw new Error('Проверьте формат строки: ' + line);
+      if (keys.includes('period') && (!Number.isInteger(Number(values[1])) || Number(values[1]) < 1 || Number(values[1]) > 8)) throw new Error('Номер пары должен быть от 1 до 8');
+      if (keys.includes('day') && !days.includes(values[0])) throw new Error('День: Пн, Вт, Ср, Чт, Пт, Сб или Вс');
+      return Object.fromEntries(keys.map((key, index) => [key, key === 'period' ? Number(values[index]) : values[index]]));
+    });
+  }
+  const lines = (items, keys) => items.map(item => keys.map(key => item[key]).join('; ')).join('\n');
+  fetch('/api/data').then(response => response.json()).then(data => {
+    if (data.lessons.length) document.getElementById('lessons').value = lines(data.lessons, ['group','teacher','subject']);
+    if (data.slots.length) document.getElementById('slots').value = lines(data.slots, ['day','period','room']);
+    draw(data.schedule);
+  }).catch(() => { draw([]); message.textContent = 'Не удалось загрузить данные из базы'; message.className = 'message error'; });
+  document.getElementById('generate').addEventListener('click', async () => {
+    try {
+      const lessons = parse('lessons', ['group','teacher','subject']);
+      const slots = parse('slots', ['day','period','room']);
+      const response = await fetch('/api/schedule', {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({lessons,slots})});
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error);
+      draw(data.schedule); message.textContent = `Сохранено занятий: ${data.schedule.length}`; message.className = 'message';
+    } catch (error) { message.textContent = error.message; message.className = 'message error'; }
+  });
   exportButton.addEventListener('click', () => {
     const columns = ['day','period','group','subject','teacher','room'];
     const csv = [columns, ...currentSchedule.map(item => columns.map(key => item[key]))]
       .map(row => row.map(value => '"' + String(value).replaceAll('"', '""') + '"').join(';')).join('\r\n');
     const url = URL.createObjectURL(new Blob(['\ufeff' + csv], {type:'text/csv;charset=utf-8'}));
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = 'schedule.csv';
-    link.click();
+    const link = document.createElement('a'); link.href = url; link.download = 'schedule.csv'; link.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   });
-  document.getElementById('generate').addEventListener('click', async () => {
-    const output = document.getElementById('result');
-    currentSchedule = [];
-    exportButton.hidden = true;
-    output.className = '';
-    try {
-      const lessons = parse('lessons', ['group', 'teacher', 'subject']);
-      const slots = parse('slots', ['day', 'period', 'room']);
-      const response = await fetch('/api/schedule', {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({lessons,slots})});
-      const data = await response.json();
-      if (!response.ok) throw new Error(data.error);
-      currentSchedule = data.schedule;
-      const table = document.createElement('table');
-      table.innerHTML = '<tr><th>День</th><th>Пара</th><th>Группа</th><th>Предмет</th><th>Преподаватель</th><th>Аудитория</th></tr>';
-      for (const item of data.schedule) {
-        const row = table.insertRow();
-        for (const key of ['day','period','group','subject','teacher','room']) row.insertCell().textContent = item[key];
-      }
-      output.replaceChildren(table);
-      exportButton.hidden = false;
-    } catch (error) { output.textContent = error.message; output.className = 'error'; }
-  });
+  draw([]);
 </script>
 </html>
