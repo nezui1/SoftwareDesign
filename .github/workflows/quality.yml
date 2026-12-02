@@ -17,7 +17,7 @@ jobs:
       - name: Check commit message
         if: github.event_name == 'push' && github.ref_name != 'main' && !startsWith(github.ref, 'refs/tags/')
         run: |
-          git log -1 --format=%s | grep -Eq '^(feat|fix|docs|test|chore|refactor|ci)(\([a-z0-9_-]+\))?: .{3,}$'
+          git log -1 --format=%s | grep -Eq '^(feat|fix|docs|test|chore|refactor|ci|style)(\([a-z0-9_-]+\))?: .{3,}$'
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
