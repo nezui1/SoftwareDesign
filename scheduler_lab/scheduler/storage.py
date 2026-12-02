@@ -2,6 +2,7 @@
 
 import os
 import sqlite3
+from contextlib import closing
 from pathlib import Path
 
 
@@ -35,9 +36,13 @@ def connect() -> sqlite3.Connection:
 
 
 def load() -> dict:
-    with connect() as db:
+    with closing(connect()) as db:
         lessons = [
-            {"group": row["group_name"], "teacher": row["teacher"], "subject": row["subject"]}
+            {
+                "group": row["group_name"],
+                "teacher": row["teacher"],
+                "subject": row["subject"],
+            }
             for row in db.execute("SELECT * FROM lessons ORDER BY position")
         ]
         slots = [
@@ -45,7 +50,10 @@ def load() -> dict:
             for row in db.execute("SELECT * FROM slots ORDER BY position")
         ]
         schedule = [
-            {key: row[key] for key in ("day", "period", "group", "subject", "teacher", "room")}
+            {
+                key: row[key]
+                for key in ("day", "period", "group", "subject", "teacher", "room")
+            }
             for row in db.execute(
                 "SELECT day, period, group_name AS 'group', subject, teacher, room "
                 "FROM schedule ORDER BY position"
@@ -55,22 +63,36 @@ def load() -> dict:
 
 
 def save(lessons: list[dict], slots: list[dict], schedule: list[dict]) -> None:
-    with connect() as db:
+    with closing(connect()) as db, db:
         db.execute("DELETE FROM lessons")
         db.execute("DELETE FROM slots")
         db.execute("DELETE FROM schedule")
         db.executemany(
             "INSERT INTO lessons VALUES (?, ?, ?, ?)",
-            [(i, item["group"], item["teacher"], item["subject"]) for i, item in enumerate(lessons)],
+            [
+                (i, item["group"], item["teacher"], item["subject"])
+                for i, item in enumerate(lessons)
+            ],
         )
         db.executemany(
             "INSERT INTO slots VALUES (?, ?, ?, ?)",
-            [(i, item["day"], item["period"], item["room"]) for i, item in enumerate(slots)],
+            [
+                (i, item["day"], item["period"], item["room"])
+                for i, item in enumerate(slots)
+            ],
         )
         db.executemany(
             "INSERT INTO schedule VALUES (?, ?, ?, ?, ?, ?, ?)",
             [
-                (i, item["day"], item["period"], item["group"], item["subject"], item["teacher"], item["room"])
+                (
+                    i,
+                    item["day"],
+                    item["period"],
+                    item["group"],
+                    item["subject"],
+                    item["teacher"],
+                    item["room"],
+                )
                 for i, item in enumerate(schedule)
             ],
         )
