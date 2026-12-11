@@ -2,7 +2,7 @@
 <html lang="ru">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Учебное расписание</title>
+<title>Расписание</title>
 <style>
   :root{font-family:Tahoma,sans-serif;color:#111;background:#fff}
   *{box-sizing:border-box}body{margin:0}main{max-width:1450px;margin:auto;padding:16px}
@@ -25,15 +25,13 @@
 </style>
 <main>
   <header>
-    <div><h1>Генератор учебного расписания</h1><p class="muted" id="week-title">Расписание на неделю</p></div>
+    <div><h1>Расписание</h1><p class="muted" id="week-title"></p></div>
     <div class="actions"><button id="generate">Составить расписание</button><button class="secondary" id="export" hidden>Скачать CSV</button></div>
   </header>
   <section class="panel">
-    <h2>Расписание занятий</h2>
     <div class="board-scroll"><table class="board" aria-label="Расписание на неделю"><thead id="board-head"></thead><tbody id="result"></tbody></table></div>
   </section>
   <section class="panel">
-    <h2>Исходные данные</h2>
     <div class="edit-grid">
       <div><label for="lessons">Занятия</label><textarea id="lessons">А-101; Иванов; Математика
 А-101; Петров; Физика
@@ -83,11 +81,14 @@
     exportButton.hidden = !schedule.length;
   }
   function parse(id, keys) {
-    return document.getElementById(id).value.trim().split(/\n+/).filter(Boolean).map(line => {
+    const raw = document.getElementById(id).value.trim();
+    if (!raw) throw new Error(id === 'lessons' ? 'Добавьте занятие' : 'Добавьте слот');
+    return raw.split(/\n+/).map((line, index) => {
       const values = line.split(';').map(value => value.trim());
-      if (values.length !== keys.length || values.some(value => !value)) throw new Error('Проверьте формат строки: ' + line);
-      if (keys.includes('period') && (!Number.isInteger(Number(values[1])) || Number(values[1]) < 1 || Number(values[1]) > 8)) throw new Error('Номер пары должен быть от 1 до 8');
-      if (keys.includes('day') && !days.includes(values[0])) throw new Error('День: Пн, Вт, Ср, Чт, Пт, Сб или Вс');
+      const name = id === 'lessons' ? 'Занятие' : 'Слот';
+      if (values.length !== keys.length || values.some(value => !value)) throw new Error(`${name} ${index + 1}: заполните три значения через ;`);
+      if (keys.includes('period') && (!Number.isInteger(Number(values[1])) || Number(values[1]) < 1 || Number(values[1]) > 8)) throw new Error(`Слот ${index + 1}: номер пары должен быть от 1 до 8`);
+      if (keys.includes('day') && !days.includes(values[0])) throw new Error(`Слот ${index + 1}: день должен быть от Пн до Вс`);
       return Object.fromEntries(keys.map((key, index) => [key, key === 'period' ? Number(values[index]) : values[index]]));
     });
   }

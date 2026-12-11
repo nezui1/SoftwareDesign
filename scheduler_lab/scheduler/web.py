@@ -6,6 +6,7 @@ from pathlib import Path
 
 from scheduler.core import Lesson, Slot, schedule
 from scheduler.storage import load, save
+from scheduler.validation import validate_payload
 
 PAGE = Path(__file__).resolve().parent / "prototype" / "index.html"
 
@@ -59,7 +60,7 @@ class Handler(BaseHTTPRequestHandler):
             size = int(self.headers.get("Content-Length", "0"))
             if size <= 0 or size > 100_000:
                 raise ValueError("Некорректный размер запроса")
-            payload = json.loads(self.rfile.read(size))
+            payload = validate_payload(json.loads(self.rfile.read(size)))
             items = generate(payload)
             save(payload["lessons"], payload["slots"], items)
             result = {"schedule": items}

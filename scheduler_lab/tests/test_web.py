@@ -39,7 +39,7 @@ def test_page_contains_form_and_action(server):
     status, content = request(server, "GET", "/")
     page = content.decode("utf-8")
     assert status == 200
-    assert "Генератор учебного расписания" in page
+    assert "<h1>Расписание</h1>" in page
     assert 'id="lessons"' in page
     assert 'id="generate"' in page
 
@@ -76,8 +76,11 @@ def test_database_starts_empty(server):
 
 def test_api_reports_unschedulable_input(server):
     payload = {
-        "lessons": [{"group": "A", "teacher": "Иванов", "subject": "Математика"}],
-        "slots": [],
+        "lessons": [
+            {"group": "A", "teacher": "Иванов", "subject": "Математика"},
+            {"group": "A", "teacher": "Петров", "subject": "Физика"},
+        ],
+        "slots": [{"day": "Пн", "period": 1, "room": "101"}],
     }
     status, content = request(server, "POST", "/api/schedule", payload)
     assert status == 400
@@ -88,6 +91,60 @@ def test_api_rejects_incomplete_payload(server):
     status, content = request(server, "POST", "/api/schedule", {"lessons": []})
     assert status == 400
     assert "error" in json.loads(content)
+
+
+@pytest.mark.parametrize(
+    ("payload", "message"),
+    [
+        ({"lessons": [], "slots": []}, "Добавьте хотя бы одно занятие"),
+        (
+            {"lessons": [{"group": "A", "teacher": "И", "subject": "М"}], "slots": []},
+            "Добавьте хотя бы один слот",
+        ),
+        (
+            {
+                "lessons": [{"group": "A", "teacher": "И", "subject": "М"}],
+                "slots": [{"day": "Случайный", "period": 1, "room": "101"}],
+            },
+            "день должен быть",
+        ),
+        (
+            {
+                "lessons": [{"group": "A", "teacher": "И", "subject": "М"}],
+                "slots": [{"day": "Пн", "period": 9, "room": "101"}],
+            },
+            "номер пары должен быть",
+        ),
+        (
+            {
+                "lessons": [
+                    {"group": "A", "teacher": "И", "subject": "М"},
+                    {"group": "A", "teacher": "И", "subject": "М"},
+                ],
+                "slots": [{"day": "Пн", "period": 1, "room": "101"}],
+            },
+            "повтор занятия",
+        ),
+    ],
+)
+def test_api_validates_input(server, payload, message):
+    status, content = request(server, "POST", "/api/schedule", payload)
+    assert status == 400
+    assert message in json.loads(content)["error"]
+
+
+def test_invalid_input_does_not_replace_saved_schedule(server):
+    payload = {
+        "lessons": [{"group": "A", "teacher": "Иванов", "subject": "Математика"}],
+        "slots": [{"day": "Пн", "period": 1, "room": "101"}],
+    }
+    assert request(server, "POST", "/api/schedule", payload)[0] == 200
+    invalid = {**payload, "slots": [{"day": "Пн", "period": 9, "room": "101"}]}
+    assert request(server, "POST", "/api/schedule", invalid)[0] == 400
+    saved = json.loads(request(server, "GET", "/api/data")[1])
+    assert saved["lessons"] == payload["lessons"]
+    assert saved["slots"] == payload["slots"]
+    assert len(saved["schedule"]) == 1
 
 
 def test_unknown_page_returns_404(server):
