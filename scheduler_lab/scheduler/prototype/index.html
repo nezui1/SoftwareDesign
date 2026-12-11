@@ -2,41 +2,48 @@
 <html lang="ru">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Прототип генератора расписания</title>
+<title>Расписание</title>
 <style>
-  body{font:16px system-ui,sans-serif;background:#f4f7fb;color:#17243a;margin:0}
-  main{max-width:900px;margin:36px auto;padding:0 20px}
-  h1{font-size:30px;margin-bottom:8px} p{line-height:1.5}
-  .card{background:white;padding:22px;border-radius:14px;box-shadow:0 3px 18px #17243a12;margin:20px 0}
-  label{display:block;font-weight:600;margin:14px 0 5px}
-  textarea{width:100%;box-sizing:border-box;min-height:130px;border:1px solid #bac8d9;border-radius:7px;padding:10px;font:14px ui-monospace,monospace}
-  button{background:#2457ce;color:white;border:0;border-radius:7px;padding:12px 18px;font-weight:700;cursor:pointer;margin-top:16px}
-  button:hover{background:#193f9c} table{border-collapse:collapse;width:100%}td,th{border-bottom:1px solid #dce5f0;text-align:left;padding:10px}
-  .error{color:#a52323;font-weight:600} small{color:#5b6880}
+  body{font:14px Tahoma,sans-serif;background:white;color:#111;margin:0}
+  main{max-width:900px;margin:20px auto;padding:0 14px}
+  h1{font-size:22px;margin:0 0 18px}
+  .card{margin:0 0 20px}
+  label{display:block;font-weight:600;margin:12px 0 5px}
+  textarea{width:100%;box-sizing:border-box;min-height:110px;border:1px solid #777;padding:8px;font:13px Tahoma,sans-serif}
+  button{border:1px solid #777;background:#eee;color:#111;padding:7px 11px;font:13px Tahoma,sans-serif;cursor:pointer;margin-top:12px}
+  button:hover{background:#ddd} table{border-collapse:collapse;width:100%}td,th{border:1px solid #777;text-align:left;padding:7px}
+  .error{color:#a00}
 </style>
 <main>
-  <h1>Генератор учебного расписания</h1>
-  <p>Прототип проверяет, можно ли распределить занятия без совпадений по группе, преподавателю и аудитории.</p>
+  <h1>Расписание</h1>
   <section class="card">
-    <label for="lessons">Занятия: группа; преподаватель; предмет</label>
+    <label for="lessons">Занятия</label>
     <textarea id="lessons">А-101; Иванов; Математика
 А-101; Петров; Физика
 Б-202; Сидоров; Информатика</textarea>
-    <label for="slots">Слоты: день; номер пары; аудитория</label>
+    <label for="slots">Свободные пары</label>
     <textarea id="slots">Пн; 1; 101
 Пн; 1; 102
 Пн; 2; 101
 Вт; 1; 103</textarea>
     <button id="generate">Составить расписание</button>
   </section>
-  <section class="card"><h2>Результат</h2><div id="result"><small>Нажмите кнопку, чтобы получить расписание.</small></div></section>
+  <section class="card"><div id="result" role="status" aria-live="polite"></div></section>
 </main>
 <script>
-  const parse = (id, keys) => document.getElementById(id).value.trim().split(/\n+/).filter(Boolean).map(line => {
-    const values = line.split(';').map(value => value.trim());
-    if (values.length !== keys.length || values.some(value => !value)) throw new Error('Проверьте формат строки: ' + line);
-    return Object.fromEntries(keys.map((key, index) => [key, key === 'period' ? Number(values[index]) : values[index]]));
-  });
+  const days = ['Пн','Вт','Ср','Чт','Пт','Сб','Вс'];
+  const parse = (id, keys) => {
+    const raw = document.getElementById(id).value.trim();
+    if (!raw) throw new Error(id === 'lessons' ? 'Добавьте занятие' : 'Добавьте слот');
+    return raw.split(/\n+/).map((line, index) => {
+      const values = line.split(';').map(value => value.trim());
+      const name = id === 'lessons' ? 'Занятие' : 'Слот';
+      if (values.length !== keys.length || values.some(value => !value)) throw new Error(`${name} ${index + 1}: заполните три значения через ;`);
+      if (id === 'slots' && !days.includes(values[0])) throw new Error(`Слот ${index + 1}: день должен быть от Пн до Вс`);
+      if (id === 'slots' && (!Number.isInteger(Number(values[1])) || Number(values[1]) < 1 || Number(values[1]) > 8)) throw new Error(`Слот ${index + 1}: номер пары должен быть от 1 до 8`);
+      return Object.fromEntries(keys.map((key, position) => [key, key === 'period' ? Number(values[position]) : values[position]]));
+    });
+  };
   document.getElementById('generate').addEventListener('click', async () => {
     const output = document.getElementById('result');
     try {
@@ -52,6 +59,7 @@
         for (const key of ['day','period','group','subject','teacher','room']) row.insertCell().textContent = item[key];
       }
       output.replaceChildren(table);
+      output.className = '';
     } catch (error) { output.textContent = error.message; output.className = 'error'; }
   });
 </script>
