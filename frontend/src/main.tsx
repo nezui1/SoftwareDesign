@@ -23,7 +23,7 @@ async function api(path: string, method = 'GET', body?: object): Promise<any> {
     body: body === undefined ? undefined : JSON.stringify(body)
   })
   const data = await response.json().catch(() => ({}))
-  if (!response.ok) throw new Error(data.error ?? data.detail ?? Object.entries(data).map(([key, value]) => `${key}: ${value}`).join('; ') ?? 'Ошибка запроса')
+  if (!response.ok) throw new Error(data.error ?? data.detail ?? Object.values(data).flat().join('; ') ?? 'Ошибка запроса')
   return data
 }
 

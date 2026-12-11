@@ -1,8 +1,8 @@
 {
-  "measured_at_utc": "2026-11-18T16:21:57.560167+00:00",
+  "measured_at_utc": "2026-12-11T03:28:27.546106+00:00",
   "branch": "lab8",
-  "commit": "08ba7ff1f88f12567e48ff75506d21435249d63e",
-  "scope": "Только подтверждаемые показатели Git и файлов рабочей ветки",
+  "commit": "e4aa7143e8fee3d0e2c112aef5819fff583d0ff5",
+  "scope": "Подтверждаемые показатели Git и отслеживаемых исходных файлов ветки",
   "weekly_git_activity": {
     "2026-W43": {
       "commits": 8,
@@ -13,13 +13,23 @@
       "commits": 7,
       "added_lines": 563,
       "deleted_lines": 66
+    },
+    "2026-W49": {
+      "commits": 4,
+      "added_lines": 159,
+      "deleted_lines": 43
+    },
+    "2026-W50": {
+      "commits": 3,
+      "added_lines": 3190,
+      "deleted_lines": 21
     }
   },
   "project_size": {
-    "source_files": 5,
-    "source_lines": 329,
-    "test_files": 2,
-    "test_lines": 140
+    "source_files": 27,
+    "source_lines": 1190,
+    "test_files": 3,
+    "test_lines": 289
   },
   "tracker_task_counts": null,
   "tracker_burndown": null,

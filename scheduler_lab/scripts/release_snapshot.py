@@ -1,4 +1,4 @@
-"""Собрать проверяемые показатели репозитория для отчета о прототипе."""
+"""Собрать проверяемые показатели репозитория для отчета о релизе."""
 
 import json
 import subprocess
@@ -29,14 +29,20 @@ def main() -> None:
                 activity[week]["added_lines"] += int(parts[0])
                 activity[week]["deleted_lines"] += int(parts[1])
 
-    source = list((ROOT / "scheduler_lab" / "scheduler").rglob("*.py"))
-    source += list((ROOT / "scheduler_lab" / "scheduler" / "prototype").glob("*.html"))
-    tests = list((ROOT / "scheduler_lab" / "tests").glob("test_*.py"))
+    tracked = [ROOT / path for path in git("ls-files").splitlines()]
+    source = [
+        path for path in tracked
+        if path.suffix in {".py", ".tsx", ".ts", ".css", ".html"}
+        and any(part in {"scheduler", "server", "frontend"} for part in path.parts)
+        and "migrations" not in path.parts and "test" not in path.name
+        and path.name != "tsconfig.tsbuildinfo"
+    ]
+    tests = [path for path in tracked if path.name.startswith("test_") and path.suffix == ".py"]
     data = {
         "measured_at_utc": datetime.now(timezone.utc).isoformat(),
         "branch": git("branch", "--show-current"),
         "commit": git("rev-parse", "HEAD"),
-        "scope": "Только подтверждаемые показатели Git и файлов рабочей ветки",
+        "scope": "Подтверждаемые показатели Git и отслеживаемых исходных файлов ветки",
         "weekly_git_activity": dict(sorted(activity.items())),
         "project_size": {
             "source_files": len(source),
