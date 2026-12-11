@@ -1,6 +1,7 @@
 """Собрать отчёт по лабораторной №8 из проверяемых данных и скриншотов."""
 
 import json
+from shutil import copy2
 from pathlib import Path
 
 import matplotlib
@@ -148,6 +149,10 @@ def main():
     document.add_heading("4. Вывод", level=1)
     paragraph(document, "Реализован учебный релиз системы с постоянным хранением в PostgreSQL, доступом по ролям, вводом исходных данных, генерацией, проверкой конфликтов, ручной правкой, фильтрами и PDF. Приложение проверено через API и браузер. Доска YouGile содержит 18 карточек по учебному проекту. Производственное развёртывание, реальные часы работы и история закрытия карточек по неделям не подтверждены.")
     document.save(ROOT / "Лабораторная работа №8 YouGile.docx")
+    from edit_lab_reports_678 import edit8
+
+    edit8()
+    copy2(ROOT / "Лабораторная работа №8 YouGile.docx", ROOT / "Лабораторная работа №8.docx")
 
 
 if __name__ == "__main__":
